@@ -136,10 +136,12 @@ class CTHooks
             // Converting links to wikitext format
             $error = preg_replace("(<a\shref=\"([^\s]+)\".+>([a-f0-9]+)</a>)", "[$1 $2]", $error);
 
-            $error = Html::openElement('div', array( 'class' => 'errorbox' )) .
+            // MediaWiki\Html\Html since MW 1.40; the global Html alias was removed in MW 1.44
+            $html = class_exists('MediaWiki\Html\Html') ? 'MediaWiki\Html\Html' : 'Html';
+            $error = $html::openElement('div', array( 'class' => 'errorbox' )) .
                $error .
-               Html::closeElement('div') . "\n" .
-               Html::element('br', array( 'clear' => 'all' )) . "\n";
+               $html::closeElement('div') . "\n" .
+               $html::element('br', array( 'clear' => 'all' )) . "\n";
         }
 
         if ($ctResult->inactive === 1) {
@@ -189,7 +191,17 @@ class CTHooks
 
         return $allowAccount;
     }
-    public static function onTitleMove(Title $title, Title $newtitle, User $user)
+    /**
+     * Page move spam test.
+     * No class type hints: Title/User live in different namespaces across
+     * MediaWiki versions (the global Title alias was removed in MW 1.44).
+     *
+     * @param \Title|\MediaWiki\Title\Title $title
+     * @param \Title|\MediaWiki\Title\Title $newtitle
+     * @param \User|\MediaWiki\User\User $user
+     * @return void
+     */
+    public static function onTitleMove($title, $newtitle, $user)
     {
         global $wgCTExtName, $wgRequest;
 

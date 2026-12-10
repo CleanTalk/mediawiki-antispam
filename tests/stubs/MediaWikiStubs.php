@@ -47,6 +47,27 @@ namespace MediaWiki {
     }
 }
 
+namespace MediaWiki\Title {
+
+    class Title extends \Title
+    {
+    }
+}
+
+namespace MediaWiki\User {
+
+    class User extends \User
+    {
+    }
+}
+
+namespace MediaWiki\Html {
+
+    class Html extends \Html
+    {
+    }
+}
+
 namespace Wikimedia\Rdbms {
 
     interface IConnectionProvider
