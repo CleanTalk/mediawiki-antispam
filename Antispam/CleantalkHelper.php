@@ -80,7 +80,7 @@ class CleantalkHelper
 
         // REMOTE_ADDR
         if (isset($ips['remote_addr'])) {
-            $ips['remote_addr'] = $_SERVER['REMOTE_ADDR'];
+            $ips['remote_addr'] = isset($_SERVER['REMOTE_ADDR']) ? $_SERVER['REMOTE_ADDR'] : '';
         }
 
         // X-Forwarded-For
@@ -110,7 +110,7 @@ class CleantalkHelper
 
         // Getting real IP from REMOTE_ADDR or Cf_Connecting_Ip if set or from (X-Forwarded-For, X-Real-Ip) if REMOTE_ADDR is local.
         if (isset($ips['real'])) {
-            $ips['real'] = $_SERVER['REMOTE_ADDR'];
+            $ips['real'] = isset($_SERVER['REMOTE_ADDR']) ? $_SERVER['REMOTE_ADDR'] : '';
 
             // Cloud Flare
             if (isset($headers['Cf-Connecting-Ip'])) {
@@ -164,6 +164,9 @@ class CleantalkHelper
      */
     public static function ip_mask_match($ip, $cidr)
     {
+        if (!is_string($ip) || $ip === '') {
+            return false;
+        }
         if (is_array($cidr)) {
             foreach ($cidr as $curr_mask) {
                 if (self::ip_mask_match($ip, $curr_mask)) {

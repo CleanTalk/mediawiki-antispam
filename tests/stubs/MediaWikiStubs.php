@@ -61,6 +61,13 @@ namespace MediaWiki\User {
     }
 }
 
+namespace MediaWiki\Status {
+
+    class Status extends \Status
+    {
+    }
+}
+
 namespace MediaWiki\Html {
 
     class Html extends \Html
@@ -121,6 +128,11 @@ namespace {
         public function getEditCount()
         {
         }
+
+        /** @return string */
+        public function getName()
+        {
+        }
     }
 
     class Status
@@ -141,6 +153,11 @@ namespace {
 
         /** @return bool */
         public function isGood()
+        {
+        }
+
+        /** @return void */
+        public function merge($other)
         {
         }
     }

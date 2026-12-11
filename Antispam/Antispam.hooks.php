@@ -199,25 +199,31 @@ class CTHooks
      * @param \Title|\MediaWiki\Title\Title $title
      * @param \Title|\MediaWiki\Title\Title $newtitle
      * @param \User|\MediaWiki\User\User $user
-     * @return void
+     * @param string|null $reason Passed since MW 1.35
+     * @param \Status|\MediaWiki\Status\Status|null $status Passed since MW 1.35
+     * @return bool
      */
-    public static function onTitleMove($title, $newtitle, $user)
+    public static function onTitleMove($title, $newtitle, $user, $reason = null, &$status = null)
     {
         global $wgCTExtName, $wgRequest;
 
         // Skip antispam test if user is member of special group
         if ( $user->isAllowed('cleantalk-bypass') ) {
-            return;
+            return true;
         }
-        $errors = [];
+
+        // Moves performed by background jobs (e.g. Translate's MoveTranslatableBundleJob) carry no
+        // visitor data (IP, cookies, JS), so the check would always fail there.
+        if ( ! self::isRequestFromUser($user) ) {
+            return true;
+        }
 
         //collect message
         $page_chunk = $newtitle->getPartialURL();
-        $reason = '';
-        if (method_exists($wgRequest, 'getVal')) {
+        if ($reason === null && is_object($wgRequest) && method_exists($wgRequest, 'getVal')) {
             $reason = $wgRequest->getVal('wpReason');
-            $reason = empty($reason) ? '' : ' ' . $reason;
         }
+        $reason = empty($reason) ? '' : ' ' . $reason;
         $msg = $page_chunk . $reason;
 
         // Check
@@ -238,18 +244,36 @@ class CTHooks
             }
         }
 
-        // Disallow edit with CleanTalk comment
-        if ($ctResult->allow == 0) {
-            $errors[] = $ctResult->comment;
-        }
-
         if ($ctResult->inactive === 1) {
             CTBody::SendAdminEmail($wgCTExtName, $ctResult->comment);
         }
 
-        if (count($errors)) {
-            throw new PermissionsError('move', $errors);
+        // Disallow move with CleanTalk comment
+        if ($ctResult->allow == 0) {
+            if (is_object($status)) {
+                $status->merge(CTBody::spamStatusFatal($ctResult->comment));
+                return false;
+            }
+            // MW < 1.35 has no $status parameter, the move can be aborted only by an exception
+            throw new PermissionsError('move', array(array('rawmessage', $ctResult->comment)));
         }
+
+        return true;
+    }
+
+    /**
+     * Whether the current web request was made by the given user (not CLI, job runner, etc.).
+     *
+     * @param \User|\MediaWiki\User\User $user
+     * @return bool
+     */
+    private static function isRequestFromUser($user)
+    {
+        if (PHP_SAPI === 'cli' || PHP_SAPI === 'phpdbg' || (defined('MW_ENTRY_POINT') && MW_ENTRY_POINT === 'cli')) {
+            return false;
+        }
+
+        return RequestContext::getMain()->getUser()->getName() === $user->getName();
     }
     public static function onSkinAfterBottomScripts($skin, &$text)
     {
